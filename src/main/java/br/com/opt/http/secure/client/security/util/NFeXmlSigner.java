@@ -3,6 +3,7 @@ package br.com.opt.http.secure.client.security.util;
 import br.com.opt.http.secure.client.security.exception.NFeXmlSignerException;
 import lombok.Builder;
 import lombok.Data;
+import lombok.ToString;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
@@ -38,10 +39,13 @@ import java.util.List;
 public class NFeXmlSigner {
 
     private Certificate certificate;
+    @ToString.Exclude
     private PrivateKey privateKey;
+    @ToString.Exclude
     private KeyStore.PrivateKeyEntry pkEntry;
 
     private String pfxFilePath;
+    @ToString.Exclude
     private String pfxPassword;
     private String xml;
     private String tagToSign;
@@ -90,6 +94,11 @@ public class NFeXmlSigner {
     private Document parseXml(String xml) throws ParserConfigurationException, SAXException, IOException {
         DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
         factory.setNamespaceAware(true);
+        factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
+        factory.setFeature("http://xml.org/sax/features/external-general-entities", false);
+        factory.setFeature("http://xml.org/sax/features/external-parameter-entities", false);
+        factory.setXIncludeAware(false);
+        factory.setExpandEntityReferences(false);
         return factory.newDocumentBuilder().parse(new ByteArrayInputStream(xml.getBytes(StandardCharsets.UTF_8)));
     }
 

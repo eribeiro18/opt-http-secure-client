@@ -24,19 +24,31 @@ import java.io.Serializable;
 import java.io.StringWriter;
 import java.nio.charset.Charset;
 import java.text.Normalizer;
+import java.util.concurrent.ConcurrentHashMap;
 
 @Builder
 @Data
 public class XmlJaxbHandler implements Serializable {
 	
     private static final long serialVersionUID = 1L;
+    private static final ConcurrentHashMap<Class<?>, JAXBContext> JAXB_CONTEXT_CACHE = new ConcurrentHashMap<>();
     private Class<?> clazz;
     private Object data;
     private String xml;
-    
+
+    private JAXBContext getCachedContext(Class<?> targetClass) throws JAXBException {
+        JAXBContext cached = JAXB_CONTEXT_CACHE.get(targetClass);
+        if (cached != null) {
+            return cached;
+        }
+        JAXBContext created = JAXBContext.newInstance(targetClass);
+        JAXB_CONTEXT_CACHE.putIfAbsent(targetClass, created);
+        return created;
+    }
+
     public String convertToString() throws XmlJaxbHandlerException{
     	try {
-            JAXBContext jc = JAXBContext.newInstance(this.clazz);
+            JAXBContext jc = getCachedContext(this.clazz);
             Marshaller m = jc.createMarshaller();
             m.setProperty(Marshaller.JAXB_FORMATTED_OUTPUT, false);
             StringWriter sw = new StringWriter();
@@ -48,7 +60,7 @@ public class XmlJaxbHandler implements Serializable {
     }
 
     public String convertString() throws JAXBException {
-        JAXBContext jc = JAXBContext.newInstance(this.clazz);
+        JAXBContext jc = getCachedContext(this.clazz);
         Marshaller m = jc.createMarshaller();
         m.setProperty(Marshaller.JAXB_FORMATTED_OUTPUT, false);
         StringWriter sw = new StringWriter();
@@ -71,7 +83,7 @@ public class XmlJaxbHandler implements Serializable {
 
     public Object convertToObject() throws XmlJaxbHandlerException {
     	try {
-            JAXBContext jc = JAXBContext.newInstance(this.clazz);
+            JAXBContext jc = getCachedContext(this.clazz);
             Unmarshaller unmarshaller = jc.createUnmarshaller();
             this.data = unmarshaller.unmarshal(IOUtils.toInputStream(xml, Charset.forName("UTF-8")));
             return this.data;			
@@ -82,7 +94,7 @@ public class XmlJaxbHandler implements Serializable {
 
     public Object convertToObjectFreeCharset() throws XmlJaxbHandlerException {
     	try {
-            JAXBContext jc = JAXBContext.newInstance(this.clazz);
+            JAXBContext jc = getCachedContext(this.clazz);
             Unmarshaller unmarshaller = jc.createUnmarshaller();
             this.data = unmarshaller.unmarshal(IOUtils.toInputStream(xml, Charset.defaultCharset()));
             return this.data;
